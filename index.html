@@ -92,6 +92,26 @@
         box-shadow: 0 0 0 0 rgba(55, 224, 127, 0.6);
         animation: pulse 1.8s ease-out infinite;
       }
+      /* Instagram-style view counter, top corner of the hero. The number
+         is the real shared total across every visitor (see script). */
+      .views {
+        position: absolute;
+        top: max(16px, env(safe-area-inset-top, 0px));
+        right: 16px;
+        z-index: 2;
+        display: inline-flex; align-items: center; gap: 7px;
+        background: rgba(5, 8, 20, 0.55);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        color: #fff;
+        font-family: "Chakra Petch", "Archivo", sans-serif;
+        font-weight: 700; font-size: 0.95rem;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        padding: 8px 14px; border-radius: 999px;
+      }
+      .views svg { width: 20px; height: 20px; flex: none; }
       @keyframes pulse {
         0% { box-shadow: 0 0 0 0 rgba(55, 224, 127, 0.55); }
         70% { box-shadow: 0 0 0 9px rgba(55, 224, 127, 0); }
@@ -621,6 +641,10 @@
   </head>
   <body>
     <header class="hero">
+      <span class="views" id="views" role="status" aria-label="Vistas de la página" title="Vistas de la página">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+        <span id="views-num">···</span>
+      </span>
       <div class="hero-inner">
         <span class="badge"><span class="dot" aria-hidden="true"></span>Disponibles ahora</span>
         <h1>Pases de <span class="fire">Free&nbsp;Fire</span></h1>
@@ -778,6 +802,49 @@
 
     <script>
       (function () {
+        /* View counter (the little eye, top corner, Instagram-style):
+           a real shared total, not per-browser. Each visit hits a free
+           no-signup counter service (Abacus, the CountAPI successor;
+           CounterAPI itself now requires an account and API key) under a
+           namespace unique to this page, which adds 1 and returns the
+           new total for everyone. Counting starts from when this was
+           added; earlier visits cannot be recovered. */
+        var viewsEl = document.getElementById("views");
+        var viewsNum = document.getElementById("views-num");
+        function fmtViews(n) {
+          return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        }
+        function showViews(total) {
+          viewsEl.setAttribute("aria-label", "Vistas de la página: " + fmtViews(total));
+          var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (reduceMotion || total <= 1) {
+            viewsNum.textContent = fmtViews(total);
+            return;
+          }
+          var start = null;
+          function step(timestamp) {
+            if (!start) start = timestamp;
+            var progress = Math.min(1, (timestamp - start) / 700);
+            viewsNum.textContent = fmtViews(Math.round(total * progress));
+            if (progress < 1) requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+        }
+        fetch("https://abacus.jasoncameron.dev/hit/pases-free-fire-franco-vistas-2026/pagina")
+          .then(function (res) {
+            if (!res.ok) throw new Error("counter unavailable");
+            return res.json();
+          })
+          .then(function (data) {
+            if (typeof data.value === "number") showViews(data.value);
+            else throw new Error("counter unavailable");
+          })
+          .catch(function () {
+            /* No fake number: if the counter cannot be reached, the
+               pill goes away instead of showing a made-up total. */
+            viewsEl.style.display = "none";
+          });
+
         var PRICE = 2000;
         var PHONE = "542612533169";
         var buttons = document.querySelectorAll(".qty button");
