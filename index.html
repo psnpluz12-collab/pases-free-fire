@@ -198,6 +198,124 @@
       .wa-note { margin: 12px 0 0; color: var(--muted); font-size: 0.92rem; font-weight: 500; }
       .wa-note strong { color: var(--ink); }
 
+      /* ---------- Troll poll ---------- */
+      .poll {
+        margin-top: 34px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+        padding: 28px 26px;
+        text-align: center;
+      }
+      .poll h2 {
+        font-family: "Chakra Petch", sans-serif;
+        font-size: clamp(1.6rem, 5vw, 2.3rem);
+        line-height: 1.15;
+        margin: 0 0 6px;
+        text-transform: uppercase;
+      }
+      .poll h2 .gold { color: var(--orange-ink); }
+      .poll-sub { margin: 0 auto 20px; color: var(--muted); font-weight: 500; max-width: 42ch; }
+      .poll-options {
+        display: flex; gap: 12px;
+        max-width: 520px; margin: 0 auto;
+      }
+      .poll-btn {
+        flex: 1;
+        min-height: 60px;
+        font: inherit;
+        font-family: "Chakra Petch", sans-serif;
+        font-weight: 700; font-size: 1.35rem;
+        text-transform: uppercase;
+        border-radius: 16px;
+        cursor: pointer;
+        transition: transform 0.1s ease, opacity 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+      }
+      .poll-btn:active { transform: scale(0.97); }
+      .poll-btn-yes {
+        background: linear-gradient(135deg, var(--gold), var(--orange));
+        border: 2px solid transparent;
+        color: #2a1500;
+      }
+      .poll-btn-no {
+        background: var(--surface-2);
+        border: 2px solid var(--line);
+        color: var(--ink);
+      }
+      .poll-btn:disabled { cursor: not-allowed; }
+      .poll-btn:disabled:active { transform: none; }
+      .poll.voted .poll-btn { opacity: 0.45; }
+      .poll.voted .poll-btn.counted {
+        opacity: 1;
+        border-color: var(--orange);
+        background: color-mix(in srgb, var(--orange) 16%, var(--surface));
+        color: var(--orange-ink);
+      }
+      .poll-btn.shake { animation: shake 0.45s ease; }
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-7px) rotate(-1.5deg); }
+        40% { transform: translateX(7px) rotate(1.5deg); }
+        60% { transform: translateX(-5px); }
+        80% { transform: translateX(5px); }
+      }
+      .poll-msg {
+        margin: 18px auto 0;
+        font-weight: 800;
+        font-size: 1.12rem;
+        min-height: 1.5em;
+      }
+      .poll-msg:empty { margin-top: 0; min-height: 0; }
+      .poll-results {
+        max-width: 520px;
+        margin: 20px auto 0;
+        padding-top: 20px;
+        border-top: 1px dashed var(--line);
+        text-align: left;
+      }
+      .poll-results[hidden] { display: none; }
+      .poll-results-title {
+        margin: 0 0 14px;
+        font-weight: 700;
+        color: var(--muted);
+        font-size: 0.92rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .result-row { margin-bottom: 14px; }
+      .result-row:last-of-type { margin-bottom: 0; }
+      .result-head {
+        display: flex; justify-content: space-between; align-items: baseline;
+        margin-bottom: 6px;
+        font-weight: 700;
+      }
+      .result-pct {
+        font-family: "Chakra Petch", sans-serif;
+        font-size: 1.25rem;
+      }
+      .result-bar {
+        height: 16px;
+        border-radius: 999px;
+        background: var(--surface-2);
+        overflow: hidden;
+      }
+      .result-fill {
+        height: 100%;
+        width: 0;
+        border-radius: 999px;
+        transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .result-fill-yes { background: var(--gold); }
+      .result-fill-no { background: linear-gradient(90deg, var(--orange), #d63c06); }
+      .poll-votes {
+        margin: 14px 0 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-align: center;
+      }
+
       /* ---------- Steps ---------- */
       .steps { padding: 52px 0 8px; }
       .steps h2 {
@@ -267,12 +385,13 @@
         }
         .hero-inner { min-height: 520px; padding: 40px 20px 116px; justify-content: flex-end; }
         .buy-card { grid-template-columns: 1fr; padding: 22px; gap: 22px; }
+        .poll { padding: 24px 20px; }
         .steps { padding-top: 42px; }
       }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
-        .badge .dot { animation: none; }
-        .qty button, .btn-wa { transition: none; }
+        .badge .dot, .poll-btn.shake { animation: none; }
+        .qty button, .btn-wa, .poll-btn, .result-fill { transition: none; }
       }
     </style>
   </head>
@@ -327,6 +446,28 @@
             Comprar por WhatsApp
           </a>
           <p class="wa-note">Te lleva directo al WhatsApp del vendedor:<br /><strong>+54 261 253-3169</strong></p>
+        </div>
+      </section>
+
+      <section class="poll" id="poll" aria-label="Encuesta: ¿te regalo el pase?">
+        <h2>¿Te regalo <span class="gold">el pase?</span></h2>
+        <p class="poll-sub">Votá una sola vez. Elegí bien, porque no hay vuelta atrás.</p>
+        <div class="poll-options" role="group" aria-label="Opciones de la encuesta">
+          <button type="button" class="poll-btn poll-btn-yes" id="poll-yes">Sí</button>
+          <button type="button" class="poll-btn poll-btn-no" id="poll-no">No</button>
+        </div>
+        <p class="poll-msg" id="poll-msg" aria-live="polite"></p>
+        <div class="poll-results" id="poll-results" hidden>
+          <p class="poll-results-title">Así va la votación</p>
+          <div class="result-row">
+            <div class="result-head"><span>Sí</span><span class="result-pct" id="pct-yes">0%</span></div>
+            <div class="result-bar"><div class="result-fill result-fill-yes" id="fill-yes"></div></div>
+          </div>
+          <div class="result-row">
+            <div class="result-head"><span>No</span><span class="result-pct" id="pct-no">0%</span></div>
+            <div class="result-bar"><div class="result-fill result-fill-no" id="fill-no"></div></div>
+          </div>
+          <p class="poll-votes" id="poll-votes"></p>
         </div>
       </section>
 
@@ -399,6 +540,95 @@
           b.addEventListener("click", function () { setQty(Number(b.dataset.qty)); });
         });
         setQty(1);
+
+        /* Troll poll: pressing "Sí" counts as "No", one vote only.
+           The vote is remembered in this browser, so reloading the page
+           (or coming back later) does not let anyone vote again. */
+        var poll = document.getElementById("poll");
+        var yesBtn = document.getElementById("poll-yes");
+        var noBtn = document.getElementById("poll-no");
+        var pollMsg = document.getElementById("poll-msg");
+        var pollResults = document.getElementById("poll-results");
+        var pctYes = document.getElementById("pct-yes");
+        var pctNo = document.getElementById("pct-no");
+        var fillYes = document.getElementById("fill-yes");
+        var fillNo = document.getElementById("fill-no");
+        var pollVotes = document.getElementById("poll-votes");
+        var votesYes = 3;
+        var votesNo = 21;
+        var voted = false;
+        var VOTE_KEY = "pases-free-fire-poll-vote";
+
+        function readSavedVote() {
+          try {
+            var saved = window.localStorage.getItem(VOTE_KEY);
+            if (saved === "yes" || saved === "no") return saved;
+          } catch (e) { /* storage unavailable: fall through */ }
+          try {
+            var match = document.cookie.match(/(?:^|;\s*)pases-free-fire-poll-vote=(yes|no)(?:;|$)/);
+            if (match) return match[1];
+          } catch (e) { /* cookies unavailable too */ }
+          return null;
+        }
+
+        function saveVote(choice) {
+          try {
+            window.localStorage.setItem(VOTE_KEY, choice);
+          } catch (e) { /* storage unavailable: cookie below is the backup */ }
+          try {
+            document.cookie = VOTE_KEY + "=" + choice + "; max-age=31536000; path=/; SameSite=Lax";
+          } catch (e) { /* nothing else to try */ }
+        }
+
+        function fmtPct(n) {
+          return n.toFixed(1).replace(".", ",").replace(",0", "") + "%";
+        }
+
+        function showResult(pressedYes, alreadyVoted) {
+          voted = true;
+          votesNo += 1;
+          yesBtn.disabled = true;
+          noBtn.disabled = true;
+          poll.classList.add("voted");
+          if (pressedYes) {
+            yesBtn.textContent = "No";
+            yesBtn.classList.add("counted");
+            if (!alreadyVoted) yesBtn.classList.add("shake");
+            pollMsg.textContent = alreadyVoted
+              ? "Ya votaste: tu «sí» contó como NO."
+              : "Jaja, no. Tu «sí» contó como NO.";
+          } else {
+            noBtn.classList.add("counted");
+            pollMsg.textContent = alreadyVoted
+              ? "Ya votaste: tu voto contó como NO."
+              : "Bien ahí, sincero. Tu voto contó como NO.";
+          }
+          var total = votesYes + votesNo;
+          var pYes = (votesYes / total) * 100;
+          var pNo = (votesNo / total) * 100;
+          pctYes.textContent = fmtPct(pYes);
+          pctNo.textContent = fmtPct(pNo);
+          pollVotes.textContent = total + " votos · Ya votaste, no se puede volver a votar.";
+          pollResults.hidden = false;
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              fillYes.style.width = pYes + "%";
+              fillNo.style.width = pNo + "%";
+            });
+          });
+        }
+
+        function vote(pressedYes) {
+          if (voted) return;
+          saveVote(pressedYes ? "yes" : "no");
+          showResult(pressedYes, false);
+        }
+
+        yesBtn.addEventListener("click", function () { vote(true); });
+        noBtn.addEventListener("click", function () { vote(false); });
+
+        var savedVote = readSavedVote();
+        if (savedVote) showResult(savedVote === "yes", true);
       })();
     </script>
   </body>
